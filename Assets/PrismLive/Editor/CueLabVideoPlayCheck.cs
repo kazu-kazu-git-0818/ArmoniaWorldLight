@@ -1,0 +1,76 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Video;
+using VRC.Udon;
+using Object=UnityEngine.Object;
+
+public static class CueLabVideoPlayCheck
+{
+    static readonly string Qa=Path.GetFullPath("QA/CueLab/Wire");
+    static bool Live(UdonBehaviour desk)=>(bool)desk.GetProgramVariable("videoLive");
+    static int[] OnAir(UdonBehaviour desk)=>(int[])desk.GetProgramVariable("outProgram");
+    static IEnumerator Until(Func<bool> condition,double seconds,string name)
+    {
+        double end=Time.realtimeSinceStartupAsDouble+seconds;
+        while(!condition() && Time.realtimeSinceStartupAsDouble<end)yield return null;
+        if(!condition())throw new InvalidDataException("Programmer video return: "+name);
+    }
+    public static IEnumerator Exercise(Camera camera,UdonBehaviour desk)
+    {
+        var link=PrismArenaCheck.Find("PrismVideoInput");
+        desk.SendCustomEvent("_InputLocal");
+        var host=new GameObject("PG1 actual H.264 playback");
+        var player=host.AddComponent<VideoPlayer>();
+        var rt=new RenderTexture(1280,720,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+        rt.Create();
+        try
+        {
+            player.playOnAwake=false;player.isLooping=true;player.source=VideoSource.Url;
+            player.renderMode=VideoRenderMode.RenderTexture;player.targetTexture=rt;
+            player.audioOutputMode=VideoAudioOutputMode.None;
+            int valid=(int)link.GetProgramVariable("acceptedFrames");
+            foreach(string name in new[]{"CP1","PG1","CD1","CP1"})
+            {
+                bool extended=name!="CD1";
+                int[] expectedPatch=name=="CP1"?File.ReadAllBytes(Path.Combine(Qa,"CP1.packet")).Skip(132).Take(7).Select(v=>(int)v).ToArray():ProgrammerChannels.PatchDefaults();
+                int[] expected=extended ? File.ReadAllBytes(Path.Combine(Qa,name+".packet")).Skip(108).Take(16).Select(v=>(int)v).ToArray() : ProgrammerChannels.Defaults();
+                player.url=Path.Combine(Qa,name+".mp4");
+                player.Prepare();
+                var ready=Until(()=>player.isPrepared,20,name+" preparation");
+                while(ready.MoveNext())yield return null;
+                // Delay connecting the GPU texture until a fresh decoded frame exists.
+                player.Play();
+                var drawn=Until(()=>player.frame>=1,12,name+" first decoded frame");
+                while(drawn.MoveNext())yield return null;
+                link.SetProgramVariable("testSource",rt);
+                desk.SendCustomEvent("_InputVideo");
+                var show=Until(()=>Live(desk) && OnAir(desk).SequenceEqual(expected) && ((int[])desk.GetProgramVariable("outPatch")).SequenceEqual(expectedPatch) &&
+                    (int)link.GetProgramVariable("acceptedFrames")>=valid+3,14,name+" exact 16 on-air values");
+                while(show.MoveNext())yield return null;
+                valid=(int)link.GetProgramVariable("acceptedFrames");
+                // Stop supplying frames. Client-side loss must keep the last complete look and clock.
+                link.SetProgramVariable("testSource",null);
+                player.Stop();
+                var held=Until(()=>!Live(desk),6,name+" idle timeout");
+                while(held.MoveNext())yield return null;
+                if(!(bool)desk.GetProgramVariable("videoHold") || !OnAir(desk).SequenceEqual(expected) || !((int[])desk.GetProgramVariable("outPatch")).SequenceEqual(expectedPatch))
+                    throw new InvalidDataException(name+" settings lost during signal drop");
+            }
+            var last=(int[])OnAir(desk).Clone();
+            var lastPatch=(int[])((int[])desk.GetProgramVariable("outPatch")).Clone();
+            desk.SendCustomEvent("_InputLocal");yield return null;
+            if(!lastPatch.SequenceEqual((int[])desk.GetProgramVariable("patch")) || !last.SequenceEqual((int[])desk.GetProgramVariable("program")) || !last.SequenceEqual(OnAir(desk)))
+                throw new InvalidDataException("video-to-manual recall changed the motion");
+            File.WriteAllText(Path.Combine(Qa,"WireClientSim.txt"),"PASS Actual H.264 VideoPlayer -> production VRCGraphics.Blit -> VRCAsyncGPUReadback -> Udon PrismVideoInput -> PrismDesk in single-client ClientSim. Matched 16 motion + 7 patch values through CP1 -> legacy PG1 -> legacy CD1 -> CP1 reacquire, held last frame at each loss and verified final manual takeover. Live HLS transport validated separately.\n");
+        }
+        finally
+        {
+            link.SetProgramVariable("testSource",null);desk.SendCustomEvent("_InputLocal");
+            player.Stop();player.targetTexture=null;Object.DestroyImmediate(host);
+            rt.Release();Object.DestroyImmediate(rt);
+        }
+    }
+}

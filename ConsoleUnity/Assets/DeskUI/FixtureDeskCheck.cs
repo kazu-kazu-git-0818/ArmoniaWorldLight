@@ -1,0 +1,118 @@
+using System;
+using System.Collections;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using PrismLive.Control;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+public sealed partial class AtelierDeskCheck
+{
+    IEnumerator RunFixtureDesk()
+    {
+        var show=desk.show;
+        var ui=FindObjectOfType<LiveDeskUI>();
+        int[] selected={26,1,0,0,0,1,24}; // IDs 02,04,05,09. 2.4-second crossfade.
+        Press("即時");Press("Main cue 2");
+        yield return new WaitForSecondsRealtime(1.0f);
+        Press("Open motion programmer");yield return null;Press("Fixture surface");yield return null;
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-fixture-resume")>=0){
+            Press("Program slot 0");Press("Go motion cue");
+            Require(show.PatchCopy().SequenceEqual(selected) && show.Program(7)==105,"Cold-launch GO restores the exact fixture set, pan and crossfade.");
+            Press("Next motion cue");Require(show.PatchCopy()[6]==7,"Next motion cue restores its own independent fade on restart.");
+            yield break;
+        }
+        var start=show.ProgramCopy();var original=show.Packet(17,12d);
+        Press("Fixture operation 1");Press("Fixture ID 6");Press("Apply motion");
+        Require(show.PatchCopy().Take(5).SequenceEqual(new[]{32,0,0,0,0}),"First ADD from group bypass selects only ID 06.");
+        Press("Fixture bypass");Press("Fixture operation 2");Press("Fixture ID 6");Press("Apply motion");
+        Require(show.PatchCopy().Take(5).SequenceEqual(new[]{223,255,255,255,3}),"First REMOVE from group bypass excludes ID 06 from all 34.");
+        Press("Fixture locate");Press("Apply motion");
+        Require(show.Program(0)==100 && show.Program(5)==0 && show.Program(6)==0 && show.Program(7)==90 && show.Program(8)==90,"LOCATE fixes selected heads on the reference aim with dimmer preserved.");
+        Press("Precision surface");yield return null;Press("Program choice 1 1");Press("Apply motion");
+        Press("Fixture surface");yield return null;Press("Fixture all");Press("Apply motion");
+        Require(show.Program(1)==0 && show.PatchCopy()[5]==1 && show.PatchCopy().Take(5).SequenceEqual(new[]{255,255,255,255,3}),"ALL explicitly selects all 34 IDs and releases the previous left-only group.");
+        Press("Release motion");
+        Enter("Encoder value 101","58");Press("Apply motion");
+        Require(show.Program(0)==0 && show.GetConductor(9)==58,"ZOOM-only TAKE changes width without arming released motion.");
+        original=show.Packet(17,12d);
+        Press("Fixture operation 0");
+        start=show.ProgramCopy();int[] stagedFrom=show.PatchCopy();
+        Press("Fixture recipe 1");
+        Press("Fixture ID 2");Press("Fixture thru");Press("Fixture ID 5");
+        Press("Fixture operation 1");Press("Fixture ID 9");
+        Press("Fixture operation 2");Press("Fixture ID 3");
+        Enter("Encoder value 100","2.4");Enter("Encoder value 7","10");
+        var wheel=FindObjectsOfType<CueLabEncoder>().Single(w=>w.name=="Wheel 7");
+        var evt=Pointer(wheel.rectTransform);
+        wheel.OnPointerDown(evt);evt.position+=Vector2.up*5.1f*ui.GetComponentInChildren<Canvas>().scaleFactor;
+        ExecuteEvents.Execute(wheel.gameObject,evt,ExecuteEvents.dragHandler);
+        Require(show.ProgramCopy().SequenceEqual(start) && show.PatchCopy().SequenceEqual(stagedFrom),"BLIND protects live patch, fade and position during fixture range selection and encoder drag.");
+        Press("Apply motion");
+        Require(show.PatchCopy().SequenceEqual(selected) && show.Program(7)==105,"Coarse encoder drag +5 degrees and ordered THRU/add/remove deliver IDs 02,04,05,09 on TAKE.");
+        Require(show.Packet(17,12d).Take(104).SequenceEqual(original.Take(104)),"Fixture and movement TAKE preserves 104 existing signal bytes.");
+        Enter("Motion cue name","袖から4灯");Press("Program dwell more");Press("Program dwell more");Press("Store motion cue");
+        Press("Desk live");Press("Encoder fine");
+        evt=Pointer(wheel.rectTransform);evt.scrollDelta=new Vector2(0,1);
+        notes.AppendLine("Scroll sample before "+wheel.read()+" output "+show.Program(7)+" pending field "+FindObjectsOfType<InputField>().Single(f=>f.name=="Encoder value 7").text);
+        bool handled=ExecuteEvents.Execute(wheel.gameObject,evt,ExecuteEvents.scrollHandler);
+        notes.AppendLine("Scroll sample after "+wheel.read()+" output "+show.Program(7)+" handled "+handled+" field "+FindObjectsOfType<InputField>().Single(f=>f.name=="Encoder value 7").text);
+        yield return new WaitForSecondsRealtime(.13f);
+        Require(show.Program(7)==106,"LIVE FINE encoder wheel advances 1 degree; actual="+show.Program(7)+" draft="+wheel.read()+" step="+wheel.step()+" status="+Key("Desk live").image.color+" time="+Time.unscaledTime);
+        var beforeClear=show.PatchCopy();Press("Fixture clear");yield return new WaitForSecondsRealtime(.12f);
+        Require(show.PatchCopy().SequenceEqual(beforeClear),"LIVE CLEAR is an edit selection until explicitly taken.");
+        Press("Apply motion");
+        Require(show.PatchCopy().Take(5).All(v=>v==0) && show.PatchCopy()[5]==1,"CLEAR is an explicitly empty enabled mask.");
+        Press("Fixture all");yield return new WaitForSecondsRealtime(.12f);
+        Press("Apply motion");
+        Require(show.PatchCopy()[5]==1 && show.PatchCopy()[4]==3,"ALL reacquires all 34 fixtures.");
+        Press("Desk blind");Press("Fixture operation 0");Press("Fixture bank 2");
+        Enter("Encoder value 100","0.7");
+        int initialZoom=show.GetConductor(9);
+        int newZoom=initialZoom==65?69:65;
+        Enter("Encoder value 101",newZoom.ToString());
+        Require(show.GetConductor(9)==initialZoom,"BLIND global profile zoom held until TAKE.");
+        Press("Apply motion");Require(show.GetConductor(9)==newZoom,"TAKE applies the explicitly edited global profile zoom.");
+        Press("Program slot 2");Enter("Motion cue name","後方トラス");Press("Store motion cue");
+        Press("Program slot 0");Press("Go motion cue");Press("Program follow");
+        yield return new WaitForSecondsRealtime(1.45f);
+        var rear=new[]{0,0,252,255,3,1,7};
+        Require(show.PatchCopy().SequenceEqual(rear) && show.GetConductor(9)==newZoom,"FOLLOW takes the recorded 16-head rear bank and 0.7-second fade as one cue; zoom stays live.");
+        Press("Program follow");Press("Desk blind");
+        Press("Program slot 0");Press("Go motion cue");Press("Program view 1");
+        yield return new WaitForSecondsRealtime(1.1f);
+        EventSystem.current.SetSelectedGameObject(null);Capture("FixtureDesk-Front.jpg");
+        Press("Program view 4");yield return new WaitForSecondsRealtime(.3f);Capture("FixtureDesk-Rear.jpg");
+        Press("Precision surface");yield return null;Press("Program choice 1 1");
+        Press("Fixture surface");yield return null;
+        Require(show.Program(1)==0,"Precision tab and fixture console share a protected draft.");
+        Press("Desk live");yield return new WaitForSecondsRealtime(.16f);
+        Require(show.Program(1)==1 && show.PatchCopy().SequenceEqual(selected),"LIVE takes shared draft, retains group/ID intersection and fade.");
+        FieldInfo remote=typeof(StudioLink).GetField("remote",BindingFlags.Instance|BindingFlags.NonPublic);
+        remote.SetValue(desk,true);yield return new WaitForSecondsRealtime(.14f);
+        Enter("Encoder value 7","-73");yield return new WaitForSecondsRealtime(.13f);
+        Require(show.Program(7)==105 && !Key("Desk live").interactable,"Receiver-only state suppresses live writes, locks LIVE and retains off-air edits.");
+        remote.SetValue(desk,false);
+        Press("Workspace 5");yield return null;Press("動きキュー");yield return null;Press("Learn motion MIDI 89");
+        ui.midi.Rehearse(0xb0|(100<<8)|(62<<16));yield return null;yield return null;
+        ui.midi.Rehearse(0xb0|(100<<8)|(102<<16));yield return null;yield return null;
+        Require(ui.MidiLastAction==89 && show.Program(7)==105,"Learned pan encoder CC edits the blind programmer while another page is open.");
+        Press("Workspace 16");yield return null;Press("Apply motion");
+        Require(show.Program(7)==Mathf.RoundToInt(102*180f/127f),"Learned absolute MIDI pan reaches TAKE.");
+        string old=Path.Combine(temporary,"OldShelf"),current=Path.Combine(temporary,"NewShelf");
+        Directory.CreateDirectory(old);
+        string legacy=Path.Combine(old,"cue-01.json");
+        File.WriteAllText(legacy,"{\"version\":1,\"label\":\"legacy\",\"followBeats\":2,\"program\":["+string.Join(",",show.ProgramCopy().Select(v=>v.ToString()).ToArray())+"]}");
+        string source=File.ReadAllText(legacy);
+        var shelf=new MotionCueShelf(current,old);
+        Require(shelf.Slots[0].patch.SequenceEqual(ProgrammerChannels.PatchDefaults()),"Legacy movement-only cues inherit all IDs and 0.3s fade.");
+        shelf.Store(0,"copy",show.ProgramCopy(),4,selected);
+        Require(File.ReadAllText(legacy)==source && new MotionCueShelf(current,old).Slots[0].patch.SequenceEqual(selected),"Recording inherited cues writes only the isolated CueLab shelf.");
+        Press("Program to main");yield return null;Press("Motion 2");
+        Require(show.Program(0)==0,"Normal live desk immediately takes movement back.");
+        Require(!desk.Active,"All checks used the local Unity player.");
+    }
+}

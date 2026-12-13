@@ -1,0 +1,236 @@
+{
+  "groups": [
+    {
+      "name": "単色",
+      "patterns": [
+        {
+          "name": "キャンドルアンバー",
+          "mode": "steady",
+          "colors": [
+            "#FFAF69"
+          ]
+        },
+        {
+          "name": "ローズレッド",
+          "mode": "steady",
+          "colors": [
+            "#F74057"
+          ]
+        },
+        {
+          "name": "月明かりブルー",
+          "mode": "steady",
+          "colors": [
+            "#86ADFF"
+          ]
+        },
+        {
+          "name": "深海ティール",
+          "mode": "steady",
+          "colors": [
+            "#27D6B2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "デュオ",
+      "patterns": [
+        {
+          "name": "シアン × コーラル",
+          "mode": "steady",
+          "colors": [
+            "#36DDD9",
+            "#FF655F"
+          ]
+        },
+        {
+          "name": "琥珀と群青",
+          "mode": "wave",
+          "colors": [
+            "#FFBD69",
+            "#506DE9"
+          ]
+        },
+        {
+          "name": "ライラックミルク",
+          "mode": "breathe",
+          "colors": [
+            "#B796FF",
+            "#FFDCC4"
+          ]
+        },
+        {
+          "name": "赤と氷",
+          "mode": "wave",
+          "colors": [
+            "#F53F58",
+            "#95E7FF"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "近似三色",
+      "patterns": [
+        {
+          "name": "朝焼けグラデーション",
+          "mode": "breathe",
+          "colors": [
+            "#FF746D",
+            "#FF9D60",
+            "#FFD38B"
+          ]
+        },
+        {
+          "name": "青の深度",
+          "mode": "wave",
+          "colors": [
+            "#489DE9",
+            "#536CF4",
+            "#907EF8"
+          ]
+        },
+        {
+          "name": "ローズガーデン",
+          "mode": "steady",
+          "colors": [
+            "#E75D8D",
+            "#F17C9B",
+            "#FFABA6"
+          ]
+        },
+        {
+          "name": "翡翠の波",
+          "mode": "wave",
+          "colors": [
+            "#43D89C",
+            "#39CEC5",
+            "#65BFD9"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ポップ",
+      "patterns": [
+        {
+          "name": "いちごソーダ",
+          "mode": "wave",
+          "colors": [
+            "#FF84AC",
+            "#FFCBA8",
+            "#83E1D3"
+          ]
+        },
+        {
+          "name": "レモンシャーベット",
+          "mode": "steady",
+          "colors": [
+            "#FFDE78",
+            "#A4E9BD",
+            "#FFA0AB"
+          ]
+        },
+        {
+          "name": "わたあめ遊園地",
+          "mode": "breathe",
+          "colors": [
+            "#BE9EFF",
+            "#FF9ECC",
+            "#96DCFF"
+          ]
+        },
+        {
+          "name": "ネオンキャンディ",
+          "mode": "wave",
+          "colors": [
+            "#F94B9D",
+            "#49D7ED",
+            "#FFD15B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "クール",
+      "patterns": [
+        {
+          "name": "アークブルー",
+          "mode": "steady",
+          "colors": [
+            "#467DFF",
+            "#4DE1FF",
+            "#AAB5FF"
+          ]
+        },
+        {
+          "name": "クロムバイオレット",
+          "mode": "wave",
+          "colors": [
+            "#8463F9",
+            "#A5D8FA",
+            "#E983E1"
+          ]
+        },
+        {
+          "name": "残火と鋼",
+          "mode": "steady",
+          "colors": [
+            "#F17741",
+            "#D6AE85",
+            "#6587B6"
+          ]
+        },
+        {
+          "name": "深夜の森",
+          "mode": "breathe",
+          "colors": [
+            "#19AF94",
+            "#449EBA",
+            "#806BDC"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "虹・変化",
+      "patterns": [
+        {
+          "name": "プリズム一周",
+          "mode": "rainbow",
+          "colors": [
+            "#FF5C96"
+          ]
+        },
+        {
+          "name": "オーロラカーテン",
+          "mode": "wave",
+          "colors": [
+            "#50E0AD",
+            "#65AFFA",
+            "#BF80FA"
+          ]
+        },
+        {
+          "name": "薄明の呼吸",
+          "mode": "breathe",
+          "colors": [
+            "#FFC390",
+            "#DB93BF",
+            "#858FF2"
+          ]
+        },
+        {
+          "name": "極彩パレード",
+          "mode": "wave",
+          "colors": [
+            "#FF7659",
+            "#EFCB57",
+            "#B16BFA"
+          ]
+        }
+      ]
+    }
+  ]
+}

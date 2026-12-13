@@ -1,0 +1,54 @@
+# Local Unity state in both projects
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Bb]uild/
+[Bb]uilds/
+[Rr]ecordings/
+.vs/
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+*.csproj
+*.sln
+*.user
+*.pdb
+*.log
+*.tmp
+*.pidb
+*.zip
+*.unitypackage
+*.vrcw
+*.exe
+*.exe.meta
+# Restore dependencies locally from the manifests and the publisher's package
+/Packages/*/
+/ConsoleUnity/Packages/*/
+/Assets/HoshinoLabs/
+/Assets/HoshinoLabs.meta
+/Assets/UdonSharp/
+/Assets/UdonSharp.meta
+/Assets/SerializedUdonPrograms/
+/Assets/SerializedUdonPrograms.meta
+# Test and production data
+/QA/
+/Film/
+/Backups/
+/HANDOFF/
+*.mp3
+*.wav
+*.m3u8
+*.ts
+*.mp4
+!ConsoleUnity/Assets/StreamingAssets/Prism Loop.mp4
+*.keystore
+*.pfx
+*.pem
+.env
+.env.*
+.DS_Store
+Thumbs.db
