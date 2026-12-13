@@ -34,14 +34,20 @@ $unity = 'C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor\Unity.exe'
 
 ### 2　3会場をローカルビルド
 
-Unityでプロジェクトを閉じた状態で、次をリポジトリのルートから実行します。初回はパッケージのインポートに時間がかかります。ローカルで生成したUdonプログラムをシーンに再接続して保存するため、作業用コピーで実行してください。
+会場プロジェクトをUnityで閉じ、リポジトリ直下の **Build Worlds.cmd** を実行します。初回はパッケージのインポートに時間がかかります。ローカルで生成したUdonプログラムをシーンに再接続して保存するため、作業用コピーで実行してください。
+
+1. 1回目のUnity起動でSDKのユーティリティスクリプトを取り込み、いったん終了します。初回にそのままエクスポートすると、生成直後のC#クラスが見つからずSDKが処理を中断することがあります。
+2. 2回目の起動で `PrismVenueWorlds.BuildSweepWorlds` がUdonをコンパイルし、シーン検証とローカルビルドを実行します。非同期処理の終了後にUnityが自動で閉じます。
+3. `Build/Worlds` に3会場の `.vrcw` が揃い、`QA/Worlds` の各 `*-sdk.txt` にPASSと出ていることを確認してください。
+
+Unityの場所を指定する場合は、PowerShellで次のように実行します。
 
 ```powershell
-$unity = 'C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor\Unity.exe'
-& $unity -batchmode -force-d3d11 -buildTarget Win64 -projectPath "$PWD" -executeMethod PrismVenueWorlds.BuildSweepWorlds -logFile "$PWD\world-build.log"
+$env:UNITY_EDITOR = 'C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor\Unity.exe'
+& '.\Build Worlds.cmd'
 ```
 
-非同期処理を終えると自動で終了するため、会場のコマンドには `-quit` を追加しないでください。各会場のローカルテスト用ファイルは `Build/Worlds`、検証結果は `QA/Worlds`、失敗の詳細は `world-build.log` または `Library/VenueBuild/failed.txt` で確認できます。
+ログは `QA/world-import.log` と `QA/world-build.log` に保存されます。ビルドが中断した場合は `Library/VenueBuild/failed.txt` も確認してください。
 
 ### 3　会場の確認
 
